@@ -1,6 +1,7 @@
 import TelegramBot = require("node-telegram-bot-api");
 import TelegramService from "./telegram_service";
 import BotData from "./bot_data";
+import * as FirebaseFirestore from "@google-cloud/firestore";
 
 export class BotCommandContext {
     commandKey: string;

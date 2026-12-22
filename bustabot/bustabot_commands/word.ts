@@ -3,6 +3,8 @@ import {readFileSync} from 'fs';
 import TelegramService from "../../bot_core/Bot/telegram_service";
 import BotData from "../../bot_core/Bot/bot_data";
 import TelegramBot = require("node-telegram-bot-api");
+import {escapeTelegramHtml} from "../../bot_core/Bot/telegram_html";
+import * as FirebaseFirestore from "@google-cloud/firestore";
 
 const wordCommandDocument: string = "word";
 
@@ -195,7 +197,7 @@ class Word extends BotCommand {
                     let r: string = data.wordOverride != "" ? `@bustabot /word <code>Custom</code>\n` : `@bustabot /word #${todayIndex}\n`;
                     const size: number = Math.min(guessedWords.length, players.length);
                     for (let i = 0; i < size; i++) {
-                        r = r + `<code>${guessedWords[i]}</code> ${resultStringFromGuess(normalizedWordOfDay, normalizedGuessedWords[i])} - ${players[i]}\n`;
+                        r = r + `<code>${guessedWords[i]}</code> ${resultStringFromGuess(normalizedWordOfDay, normalizedGuessedWords[i])} - ${escapeTelegramHtml(players[i])}\n`;
                     }
                     return r;
                 }
@@ -234,7 +236,7 @@ class Word extends BotCommand {
                         let msg: string = `t.me/bustabot /word #${todayIndex}\n`;
                         const size: number = Math.min(guessedWords.length, players.length);
                         for (let i = 0; i < size; i++) {
-                            msg += `${resultStringFromGuess(normalizedWordOfDay, normalizedGuessedWords[i])} - ${players[i]}\n`;
+                            msg += `${resultStringFromGuess(normalizedWordOfDay, normalizedGuessedWords[i])} - ${escapeTelegramHtml(players[i])}\n`;
                         }
                         sendMessage(msg);
                         return;
@@ -269,13 +271,13 @@ class Word extends BotCommand {
                         data.guesses = "";
                         data.players = "";
                         data.lastSentMessage = null;
-                        sendMessage(`Word set by ${getUsername(ctx.message.from)}`)
+                        sendMessage(`Word set by ${escapeTelegramHtml(getUsername(ctx.message.from))}`)
                         return;
                     }
                 }
 
                 if (lastGuess == wordOfDay) {
-                    const lastPlayer: string = guessedWords.length > 0 && guessedWords.length <= players.length ? players[guessedWords.length - 1] : "";
+                    const lastPlayer: string = guessedWords.length > 0 && guessedWords.length <= players.length ? escapeTelegramHtml(players[guessedWords.length - 1]) : "";
                     sendMessage(formatString(`${lastPlayer} já adivinhou a palavra de hoje! A palavra é <code>${wordOfDay}</code>!\nUse <code>/word -share</code> para compartilhar.\n`));
                     return;
                 }
@@ -305,14 +307,15 @@ class Word extends BotCommand {
 
                 const result: string = resultStringFromGuess(normalizedWordOfDay, normalizedGuess);
 
-                const userName: string = getUsername(ctx.message.from);
+                const rawUserName: string = getUsername(ctx.message.from);
 
                 data.guesses = data.guesses.toUpperCase() + "," + playerGuess;
-                data.players = data.players + "," + userName;
+                data.players = data.players + "," + rawUserName;
 
                 document.set(toFirestore(data)).then((r): void => {
                 });
 
+                const userName: string = escapeTelegramHtml(rawUserName);
                 if (result == "🟩🟩🟩🟩🟩") {
                     sendMessage(formatString(`${userName} acertou! A palavra era <code>${wordOfDay}</code>.\n`,
                         `<code>${wordOfDay}</code> ${result} - ${userName}\nUse <code>/word -share</code> para compartilhar.\n`));

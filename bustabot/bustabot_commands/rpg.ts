@@ -1,6 +1,7 @@
 import {BotCommand, BotCommandContext} from "../../bot_core/Bot/bot_command";
 import Random from "../../bot_core/random";
 import RpgV1 from "./rpgv1";
+import {escapeTelegramHtml} from "../../bot_core/Bot/telegram_html";
 
 type CharJob = { name: string, url: string };
 type CharRace = { name: string, min_age: number, max_age: number };
@@ -115,7 +116,7 @@ class Rpg extends BotCommand {
         if (ctx.commandKey == "rpgv1") {
             text = this.rpgv1.execute(ctx.message, races, classes);
         } else {
-            let userName: string = ctx.message.from.first_name;
+            let userName: string = escapeTelegramHtml(ctx.message.from.first_name);
 
             let {version, race, job, age, attributes, name}: GeneratorOutput = generateCharV2(ctx.message.from.id);
 
@@ -132,8 +133,6 @@ class Rpg extends BotCommand {
                 `🧠 <b>INT: </b> ${attributes[3]}\n` +
                 `📖 <b>WIS: </b> ${attributes[4]}\n` +
                 `💋 <b>CHA: </b> ${attributes[5]}\n`;
-
-            console.log(text);
         }
 
         this.telegram.SendMessage(

@@ -14,7 +14,7 @@ class TelegramService {
 
     MessageCallback(error, res, callback): void {
         if (error) {
-            console.log(error);
+            console.error("Telegram API request failed", error?.name, error?.statusCode);
             return;
         }
         const response: TelegramBot.Message = (res.ok) ? (res.result as TelegramBot.Message) : null;
@@ -101,12 +101,11 @@ class TelegramService {
             }).then();
     }
 
-    async SetWebhook(url: string, botKey: string): Promise<void> {
+    async SetWebhook(url: string, botKey: string, secretToken: string): Promise<void> {
         let hookUrl: string = encodeURIComponent(`${url}/bot${botKey}`);
         let requestUrl: string = `${this.GetBotApiURL(botKey, "setWebhook")}?url=${hookUrl}`;
-        console.log(`Set Webhook with request url: ${requestUrl}`)
         this.request.Post(requestUrl,
-            {},
+            {secret_token: secretToken},
             (error, res): void => {
                 if (error) {
                     console.log(error);
@@ -121,7 +120,6 @@ class TelegramService {
     SetCommands(botKey: string, botCommands: Array<TelegramBot.BotCommand>): void {
         let requestUrl: string = `${this.GetBotApiURL(botKey, "setMyCommands")}`;
         let commands: string = JSON.stringify(botCommands);
-        console.log(`Set Commands with request url: ${requestUrl}`)
         this.request.Post(requestUrl,
             {
                 method: "setMyCommands",
