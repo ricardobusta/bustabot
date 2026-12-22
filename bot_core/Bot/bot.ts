@@ -3,6 +3,7 @@ import TelegramBot = require("node-telegram-bot-api");
 import TelegramService from "./telegram_service";
 import HelpCommand from "./help_command";
 import {BotInfoEntry} from "./bot_info_entry";
+import * as FirebaseFirestore from "@google-cloud/firestore";
 
 const statisticsDocumentName: string = "statistics";
 
@@ -10,6 +11,7 @@ class Bot {
     botAlias: string;
     botName: string;
     botKey: string;
+    webhookSecret: string;
     version: string;
     commands: Array<BotCommand>;
     data: FirebaseFirestore.CollectionReference<any>;
@@ -71,18 +73,19 @@ class Bot {
     }
 
     // Initializes the bot internal state
-    Init(db: FirebaseFirestore.Firestore, botInfo: BotInfoEntry): void {
+    Init(db: FirebaseFirestore.Firestore, botInfo: BotInfoEntry, webhookSecret: string): void {
         if (botInfo === undefined) {
             return;
         }
         this.botName = "@" + botInfo.username;
         this.botKey = botInfo.token;
+        this.webhookSecret = webhookSecret;
 
         this.data = db.collection(this.botAlias + "_data");
 
         this.initialized = true;
 
-        this.telegram.SetWebhook(botInfo.webhook, this.botKey).then();
+        this.telegram.SetWebhook(botInfo.webhook, this.botKey, this.webhookSecret).then();
         this.telegram.SetCommands(this.botKey, this.commands.filter((command: BotCommand): boolean => !command.wip).map((command: BotCommand): TelegramBot.BotCommand => command.GetTelegramCommand()));
     };
 

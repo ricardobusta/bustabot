@@ -1,4 +1,5 @@
 import TelegramBot = require("node-telegram-bot-api");
+import {escapeTelegramHtml} from "../../bot_core/Bot/telegram_html";
 
 let seedrandom: any = require("seedrandom");
 
@@ -41,7 +42,7 @@ function firstLetterUcase(str): string {
 
 class RpgV1 {
     execute(message: TelegramBot.Message, races, classes): string {
-        let userName: string = message.from.first_name;
+        let userName: string = escapeTelegramHtml(message.from.first_name);
 
         // Keep like this to avoid changing values when changing the text format and order.
         let rng: any = seedrandom(message.from.id);

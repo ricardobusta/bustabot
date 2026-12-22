@@ -1,4 +1,5 @@
 import {BotCommand, BotCommandContext} from "../../bot_core/Bot/bot_command";
+import {escapeTelegramHtml} from "../../bot_core/Bot/telegram_html";
 
 const first_names: string[] = [
     "Blubberbutt",
@@ -71,7 +72,7 @@ class Benedict extends BotCommand {
             ctx.botKey,
             ctx.message.chat.id,
             ctx.message.message_id,
-            `O nome Benedict Cumberbatch de ${userName} é <code>${result}</code>!`);
+            `O nome Benedict Cumberbatch de ${escapeTelegramHtml(userName)} é <code>${result}</code>!`);
     }
 }
 

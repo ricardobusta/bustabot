@@ -21,7 +21,7 @@ class RequestService {
             const response: any = await post('', body);
             handle(await response?.errorMessage, response);
         } catch (e) {
-            console.log(`Error: ${e} -- ${url} -- ${JSON.stringify(body)}`);
+            console.error("HTTP POST request failed", e?.name, e?.statusCode);
         }
     }
 

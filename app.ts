@@ -1,4 +1,3 @@
-import * as express from "express";
 import * as FirebaseFirestore from "@google-cloud/firestore";
 import Bot from './bot_core/Bot/bot';
 import RequestService from "./bot_core/Bot/request_service";
@@ -10,7 +9,8 @@ import {existsSync} from "node:fs";
 import {SecretManagerServiceClient} from "@google-cloud/secret-manager";
 import {google} from "@google-cloud/secret-manager/build/protos/protos";
 import {BotInfoEntry} from "./bot_core/Bot/bot_info_entry";
-import TelegramBot = require('node-telegram-bot-api');
+import createApp from "./http_app";
+import {createHmac} from "node:crypto";
 
 const projectId: string = "busta-chatbots";
 const projectNumber: string = "208473456542";
@@ -94,48 +94,20 @@ async function Start() {
 
     try {
         let db: FirebaseFirestore.Firestore = GetFirestore(keyJson.client_email, keyJson.private_key);
+        const webhookSecret: string = createHmac("sha256", keyJson.private_key)
+            .update("bustabot:telegram-webhook-secret:v1")
+            .digest("base64url");
 
         if (isProd) {
-            bustabot.Init(db, botKey.bustabot);
+            bustabot.Init(db, botKey.bustabot, webhookSecret);
         } else {
-            bustabot.Init(db, botKey.dev_bustabot);
+            bustabot.Init(db, botKey.dev_bustabot, webhookSecret);
         }
     } catch (error) {
         console.log(error);
     }
 
-    const app: any = express();
-
-    app.use(express.json());
-
-    // Default request. Just to check if the bot is up.
-    app.get("/", (req: any, res: any): void => {
-        res
-            .status(200)
-            .send(version)
-            .end();
-    });
-
-    bots.forEach((bot: Bot): void => {
-        if (!bot.initialized) {
-            return;
-        }
-        // Check if the proper key is set. Just make a request with the bot key appended.
-        app.get(`/${bot.botKey}`, (req: any, res: any): void => {
-            res
-                .status(200)
-                .send(`${bot.botName} is Working!`)
-                .end();
-        });
-
-        // Actual bot requests.
-        app.post(`/bot${bot.botKey}`, (req, res): void => {
-            bot.HandleTelegramUpdate(req.body as TelegramBot.Update)
-            res
-                .status(200)
-                .end();
-        });
-    });
+    const app = createApp(bots, version);
 
     // Start the server
     const PORT: string | number = process.env.PORT || 18080;
